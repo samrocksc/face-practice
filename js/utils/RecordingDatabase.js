@@ -50,7 +50,7 @@ class RecordingDatabase {
         transcript: recording.transcript,
         videoData: arrayBuffer, // Store as ArrayBuffer
         videoType: recording.videoBlob.type, // Store the MIME type
-        timestamp: new Date().toISOString()
+        timestamp: recording.timestamp || new Date().toISOString(),
         // Don't set ID - let IndexedDB auto-generate it
       };
 
@@ -96,7 +96,7 @@ class RecordingDatabase {
 
       request.onsuccess = () => {
         const results = request.result;
-        // Convert ArrayBuffers back to Blobs
+        // Convert ArrayBuffers back to Blobs and sort by timestamp (oldest first)
         results.forEach((result) => {
           if (result.videoData) {
             result.videoBlob = new Blob([result.videoData], {
@@ -104,6 +104,7 @@ class RecordingDatabase {
             });
           }
         });
+        results.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
         resolve(results);
       };
       request.onerror = () => reject(request.error);

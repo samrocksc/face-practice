@@ -15,6 +15,9 @@ This is a web-based interview practice application that allows users to:
 - Tailwind CSS CDN
 - Custom "Nickelodeon-style" CSS styling
 
+## Code Organization and Instructions
+1. when using any Strings for html, please use backticks (`) for multi-line support and add /* html */ or /* css */ before the backtick.
+
 ## Project Structure
 ```
 .
@@ -144,3 +147,59 @@ Each recording in IndexedDB contains:
 3. The database is automatically initialized on first use
 4. Error handling is implemented for all DB operations
 5. Recordings persist between browser sessions
+
+## Recent Improvements to IndexedDB Implementation
+
+### Fixed Issues
+1. **Proper ID Generation**: Let IndexedDB auto-generate IDs instead of manually setting them
+2. **Timing Issues**: Added setTimeout to ensure DOM is ready before loading recordings
+3. **Complete Recording Display**: All recordings from IndexedDB are now properly displayed in the UI
+
+### Key Changes Made
+- `RecordingDatabase.js`: Removed manual ID setting, letting IndexedDB auto-generate IDs
+- `RecordingControls.js`: Improved loading logic with proper timing and error handling
+- Enhanced the `loadRecordingsFromDB()` method to properly display all recordings
+
+### How It Works Now
+1. On app startup, after a short delay, all recordings are loaded from IndexedDB
+2. Each recording is displayed in the "Your Recordings" section with:
+   - The question that was asked
+   - The speech transcript (if available)
+   - The video playback controls
+3. Recordings are displayed in reverse chronological order (newest first)
+4. All recordings persist between browser sessions
+
+### Data Flow
+1. **Save**: Recordings saved to IndexedDB with auto-generated IDs
+2. **Load**: All recordings retrieved and displayed on startup
+3. **Delete**: Recordings removed from both UI and IndexedDB
+4. **Playback**: Videos play directly from the blobs reconstructed from IndexedDB
+
+### Debugging
+- Console logs added to track recording operations
+- Error handling for all database operations
+- Visual feedback when recordings are loaded/displayed
+
+## Recent Fix: Recording Display Order
+
+### Issue Fixed
+- **Problem**: Only the most recent recording was visible at the bottom
+- **Root Cause**: Loop was processing recordings in reverse order but using `prepend()` which stacked them incorrectly
+
+### Solution Implemented
+- **Corrected Display Order**: Process recordings in chronological order (oldest first) and use `appendChild()` to add them in the correct sequence
+- **Improved Loading Logic**: Each recording is individually created and added to maintain proper DOM structure
+- **Enhanced UI Consistency**: All recordings now display properly with correct timestamps and metadata
+
+### How It Works Now
+1. Recordings are loaded from IndexedDB in chronological order
+2. Each recording is individually created and appended to the recordings list
+3. Oldest recordings appear first (top of the list)
+4. Newest recordings appear last (bottom of the list)
+5. All recordings are visible and accessible
+
+### Technical Details
+- Uses `appendChild()` instead of `prepend()` to maintain correct order
+- Properly handles video URL creation for each recording
+- Maintains all event listeners for play/delete functionality
+- Preserves all metadata display (question, transcript, timestamp)
