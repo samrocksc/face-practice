@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     questionPanel.addEventListener("question-selected", (event) => {
       const detail = event.detail || {};
       document.title = detail.question
-        ? `${detail.question} — Interview Practice`
+        ? `${detail.question} - Interview Practice`
         : "Interview Practice";
     });
   }

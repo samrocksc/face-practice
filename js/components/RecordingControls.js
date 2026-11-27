@@ -67,7 +67,7 @@ class RecordingControls extends HTMLElement {
             <div id="permission-primer" class="permission-primer">
                 <p>
                   This app needs your <strong>camera and microphone</strong> to
-                  record practice answers. Video never leaves your browser —
+                  record practice answers. Video never leaves your browser -
                   recordings stay in your browser's local database.
                 </p>
                 <button id="grant-permissions" class="nickelodeon-btn nickelodeon-btn-green">
@@ -513,7 +513,7 @@ class RecordingControls extends HTMLElement {
         const emptyNote = document.createElement("p");
         emptyNote.className = "muted-note empty-state";
         emptyNote.textContent =
-          "No recordings yet — enable your camera above and make your first recording.";
+          "No recordings yet - enable your camera above and make your first recording.";
         recordingsList.appendChild(emptyNote);
       }
     });
