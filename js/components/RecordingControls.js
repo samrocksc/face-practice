@@ -30,10 +30,6 @@ class RecordingControls extends HTMLElement {
   connectedCallback() {
     this.render();
     this.setupEventListeners();
-    this.initializeCamera().then(() => {
-      // After initializing camera, enumerate all available cameras
-      this.enumerateCameras();
-    });
     this.initializeSpeechRecognition();
 
     // Stay in sync with the question panel's current selection
@@ -53,34 +49,50 @@ class RecordingControls extends HTMLElement {
 
   render() {
     this.innerHTML = /* html */ `
+            <section class="panel" aria-label="Recording controls">
             <div class="camera-picker mb-4">
-                <label for="camera-select" class="font-semibold text-gray-700"
+                <label for="camera-select" class="field-label"
                   >Select Camera:</label
                 >
                 <select
                   id="camera-select"
-                  class="flex-1 min-w-[200px] p-2 camera-select"
+                  class="camera-select"
+                  aria-label="Camera selection"
                 ></select>
                 <button id="refresh-cameras" class="nickelodeon-btn">
                   Refresh Cameras
                 </button>
             </div>
 
+            <div id="permission-primer" class="permission-primer">
+                <p>
+                  This app needs your <strong>camera and microphone</strong> to
+                  record practice answers. Video never leaves your browser —
+                  recordings stay in your browser's local database.
+                </p>
+                <button id="grant-permissions" class="nickelodeon-btn nickelodeon-btn-green">
+                  Enable Camera &amp; Mic
+                </button>
+                <p id="permission-error" class="permission-error hidden" role="alert"></p>
+            </div>
+
             <div class="video-container">
-                <video id="video-preview" autoplay muted></video>
+                <video id="video-preview" autoplay muted playsinline></video>
                 <div id="captions-display" class="captions-overlay">Speak to see captions here...</div>
             </div>
 
             <div class="recording-controls">
-                <button id="start-recording" class="nickelodeon-btn nickelodeon-btn-red">Start Recording</button>
-                <button id="stop-recording" class="nickelodeon-btn nickelodeon-btn-blue" disabled>Stop Recording</button>
+                <button id="start-recording" class="nickelodeon-btn nickelodeon-btn-red" title="Keyboard shortcut: Space">Start Recording</button>
+                <button id="stop-recording" class="nickelodeon-btn nickelodeon-btn-blue" title="Keyboard shortcut: Space" disabled>Stop Recording</button>
                 <button id="playback" class="nickelodeon-btn nickelodeon-btn-green" disabled>Play Recording</button>
             </div>
 
             <div class="recording-status">
-                <span id="recording-indicator" class="recording-dot hidden"></span>
-                <span id="recording-time" class="text-lg font-bold text-gray-800">00:00</span>
+                <span id="recording-indicator" class="recording-dot hidden" aria-hidden="true"></span>
+                <span id="recording-status-text" class="recording-status-text">Not recording</span>
+                <span id="recording-time" class="recording-timer">00:00</span>
             </div>
+            </section>
         `;
   }
 
@@ -107,11 +119,37 @@ class RecordingControls extends HTMLElement {
     // Refresh cameras button
     const refreshButton = this.querySelector("#refresh-cameras");
     if (refreshButton) {
-      refreshButton.addEventListener("click", () => this.enumerateCameras());
+      refreshButton.addEventListener("click", () =>
+        this.requestPermissions(),
+      );
+    }
+
+    // Permission primer button (also reused by "Refresh Cameras" to retry)
+    const grantButton = this.querySelector("#grant-permissions");
+    if (grantButton) {
+      grantButton.addEventListener("click", () => this.requestPermissions());
+    }
+  }
+
+  // Ask for camera/mic access once, from the primer, instead of surprising the
+  // user with an instant browser prompt on page load.
+  async requestPermissions() {
+    try {
+      await this.initializeCamera();
+      // After initializing camera, enumerate all available cameras
+      await this.enumerateCameras();
+
+      // Success: hide the primer and show the video preview
+      const primer = this.querySelector("#permission-primer");
+      if (primer) primer.classList.add("hidden");
+    } catch (error) {
+      // initializeCamera already surfaced the error message in the primer
+      console.error("Permission request failed:", error);
     }
   }
 
   async initializeCamera() {
+    const errorDisplay = this.querySelector("#permission-error");
     try {
       // Stop existing stream if any
       if (this.stream) {
@@ -127,15 +165,35 @@ class RecordingControls extends HTMLElement {
         audio: true,
       };
 
-
       this.stream = await navigator.mediaDevices.getUserMedia(constraints);
       const video = this.querySelector("#video-preview");
       if (video) {
         video.srcObject = this.stream;
       }
+      if (errorDisplay) {
+        errorDisplay.textContent = "";
+        errorDisplay.classList.add("hidden");
+      }
     } catch (error) {
       console.error("Error accessing camera:", error);
-      alert("Could not access the camera. Please check permissions.");
+      // Surface the failure in the primer instead of an alert()
+      if (errorDisplay) {
+        errorDisplay.textContent =
+          error && error.name === "NotAllowedError"
+            ? "Camera/mic access was denied. Allow it in your browser's site settings, then try again."
+            : "Could not access the camera. Please check that it is connected and try again.";
+        errorDisplay.classList.remove("hidden");
+      }
+      throw error;
+    }
+  }
+
+  // Space-bar shortcut entry point
+  toggleRecording() {
+    if (this.isRecording) {
+      this.stopRecording();
+    } else {
+      this.startRecording();
     }
   }
 
@@ -210,7 +268,15 @@ class RecordingControls extends HTMLElement {
 
   async startRecording() {
     if (!this.stream) {
-      alert("Please allow camera and microphone access first.");
+      // No permission yet: show the primer instead of an interruptive alert
+      const primer = this.querySelector("#permission-primer");
+      const errorDisplay = this.querySelector("#permission-error");
+      if (primer) primer.classList.remove("hidden");
+      if (errorDisplay) {
+        errorDisplay.textContent =
+          "Enable your camera and microphone first, then start recording.";
+        errorDisplay.classList.remove("hidden");
+      }
       return;
     }
 
@@ -253,6 +319,8 @@ class RecordingControls extends HTMLElement {
 
       const recordingIndicator = this.querySelector("#recording-indicator");
       recordingIndicator.classList.remove("hidden");
+      const statusText = this.querySelector("#recording-status-text");
+      if (statusText) statusText.textContent = "REC";
 
       // Start recording timer
       this.recordingStartTime = Date.now();
@@ -284,6 +352,8 @@ class RecordingControls extends HTMLElement {
 
       const recordingIndicator = this.querySelector("#recording-indicator");
       recordingIndicator.classList.add("hidden");
+      const statusText = this.querySelector("#recording-status-text");
+      if (statusText) statusText.textContent = "Not recording";
 
       // Stop recording timer
       clearInterval(this.recordingInterval);
@@ -377,11 +447,10 @@ class RecordingControls extends HTMLElement {
 
     const video = document.createElement("video");
     video.controls = true;
-    video.className = "w-full h-48 object-cover";
     video.src = URL.createObjectURL(blob);
 
     const info = document.createElement("div");
-    info.className = "recording-info p-4";
+    info.className = "recording-info";
 
     const showMuted = !categoryId || categoryId === "uncategorised";
     const badge = document.createElement("span");
@@ -391,11 +460,11 @@ class RecordingControls extends HTMLElement {
     badge.textContent = showMuted ? "Uncategorised" : categoryLabel;
 
     const title = document.createElement("h3");
-    title.className = "text-lg font-bold text-gray-800 mb-2";
+    title.className = "recording-title";
     title.textContent = question;
 
     const recorded = document.createElement("p");
-    recorded.className = "text-gray-600 text-sm mb-2";
+    recorded.className = "recording-meta";
     recorded.textContent = `Recorded: ${recordedLabel}`;
 
     info.appendChild(badge);
@@ -404,7 +473,7 @@ class RecordingControls extends HTMLElement {
 
     if (transcript) {
       const transcriptLine = document.createElement("p");
-      transcriptLine.className = "text-gray-700 text-sm mb-4 bg-gray-100 p-2 rounded";
+      transcriptLine.className = "recording-transcript";
       const strong = document.createElement("strong");
       strong.textContent = "Transcript: ";
       const transcriptText = document.createElement("span");
@@ -415,15 +484,15 @@ class RecordingControls extends HTMLElement {
     }
 
     const actions = document.createElement("div");
-    actions.className = "recording-actions flex gap-2";
+    actions.className = "recording-actions";
 
     const playButton = document.createElement("button");
-    playButton.className = "play-recording nickelodeon-btn nickelodeon-btn-blue flex-1";
+    playButton.className = "play-recording nickelodeon-btn nickelodeon-btn-blue";
     playButton.textContent = "Play";
     playButton.addEventListener("click", () => video.play());
 
     const deleteButton = document.createElement("button");
-    deleteButton.className = "delete-recording nickelodeon-btn nickelodeon-btn-red flex-1";
+    deleteButton.className = "delete-recording nickelodeon-btn nickelodeon-btn-red";
     deleteButton.textContent = "Delete";
     deleteButton.addEventListener("click", async () => {
       recordingItem.remove();
@@ -440,8 +509,12 @@ class RecordingControls extends HTMLElement {
 
       // Show message if no recordings left
       if (recordingsList.children.length === 0) {
-        recordingsList.innerHTML =
-          '<p class="text-gray-500 col-span-full text-center py-8">No recordings yet. Start recording to see them here.</p>';
+        recordingsList.innerHTML = "";
+        const emptyNote = document.createElement("p");
+        emptyNote.className = "muted-note empty-state";
+        emptyNote.textContent =
+          "No recordings yet — enable your camera above and make your first recording.";
+        recordingsList.appendChild(emptyNote);
       }
     });
 

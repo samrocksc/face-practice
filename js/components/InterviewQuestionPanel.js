@@ -131,9 +131,9 @@ class InterviewQuestionPanel extends HTMLElement {
             : "No questions in this category";
 
         this.innerHTML = /* html */ `
-            <h2 class="text-2xl font-bold text-gray-800 mb-4">Interview Questions</h2>
+            <h2 class="panel-title">Interview Questions</h2>
             <div class="category-picker mb-4">
-                <label for="category-select" class="font-semibold text-gray-700">Category:</label>
+                <label for="category-select" class="field-label">Category:</label>
                 <select id="category-select" class="category-select">
                     ${this.categories.map((c) => `
                         <option value="${c.id}" ${c.id === category.id ? "selected" : ""}>${c.label}</option>
@@ -141,13 +141,13 @@ class InterviewQuestionPanel extends HTMLElement {
                 </select>
             </div>
             <div class="question-display">
-                <p id="current-question" class="text-gray-700">${category.questions[this.currentQuestionIndex] || "Nothing to practice here yet."}</p>
+                <p id="current-question">${category.questions[this.currentQuestionIndex] || "Nothing to practice here yet."}</p>
             </div>
-            <p id="question-counter" class="text-center text-sm text-gray-500 mt-2">${counter}</p>
+            <p id="question-counter" class="muted-note">${counter}</p>
             <div class="question-controls">
-                <button id="prev-question" class="nickelodeon-btn" ${this.currentQuestionIndex === 0 ? "disabled" : ""}>Previous</button>
-                <button id="next-question" class="nickelodeon-btn" ${this.currentQuestionIndex >= this.questions.length - 1 ? "disabled" : ""}>Next</button>
-                <button id="random-question" class="nickelodeon-btn" ${this.questions.length < 2 ? "disabled" : ""}>Random</button>
+                <button id="prev-question" class="nickelodeon-btn" title="Keyboard shortcut: Left arrow" ${this.currentQuestionIndex === 0 ? "disabled" : ""}>Previous</button>
+                <button id="next-question" class="nickelodeon-btn" title="Keyboard shortcut: Right arrow" ${this.currentQuestionIndex >= this.questions.length - 1 ? "disabled" : ""}>Next</button>
+                <button id="random-question" class="nickelodeon-btn" title="Random picks a question from this category, avoiding your 5 most recent picks" ${this.questions.length < 2 ? "disabled" : ""}>Random</button>
                 <button id="add-question" class="nickelodeon-btn nickelodeon-btn-green">Add Question</button>
             </div>
         `;

@@ -3,66 +3,61 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>http://localhost:8080</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Custom Styles -->
+    <title>Interview Practice</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffcc00'/%3E%3Ccircle cx='23' cy='25' r='5' fill='%23111'/%3E%3Ccircle cx='41' cy='25' r='5' fill='%23111'/%3E%3Cpath d='M15 39 Q32 55 49 39' stroke='%23111' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="styles.css" />
-    <style>
-      body {
-        font-family:
-          "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif;
-      }
-    </style>
   </head>
-  <body class="bg-[#f1da7d] min-h-screen p-4">
-    <div class="max-w-6xl mx-auto bg-white/95 shadow-2xl overflow-hidden">
-      <header class="bg-green-600 text-white p-6 text-center">
-        <h1 class="text-3xl md:text-4xl font-bold mb-2">Interview Practice</h1>
-        <p class="text-lg opacity-90">Just make it awkward</p>
+  <body class="app-body">
+    <div class="page-wrap">
+      <header class="site-header">
+        <h1>Interview Practice</h1>
+        <p>Practice answering out loud. Record it. Watch yourself back.</p>
       </header>
 
-      <main class="p-4 md:p-8">
+      <main>
         <!-- Interview Question Panel -->
-        <section class="bg-gray-100 rounded-lg p-6 mb-8 shadow-md">
+        <section class="panel" aria-labelledby="recordings-heading">
           <interview-question-panel></interview-question-panel>
         </section>
 
         <!-- Recording Area -->
-        <section class="bg-gray-100 rounded-lg p-6 mb-8 shadow-md">
-          <recording-controls></recording-controls>
-        </section>
+        <recording-controls></recording-controls>
 
         <!-- Recorded Media -->
-        <section class="bg-gray-100 rounded-lg p-6 shadow-md">
-          <h2 class="text-2xl font-bold text-gray-800 mb-4">Your Recordings</h2>
-          <div
-            id="recordings-list"
-            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          >
+        <section class="panel">
+          <h2 id="recordings-heading" class="panel-title">Your Recordings</h2>
+          <div id="recordings-list" class="recordings-grid">
             <!-- Recordings will be listed here -->
-            <p class="text-gray-500 col-span-full text-center py-8">
-              No recordings yet. Start recording to see them here.
+            <p class="muted-note empty-state">
+              No recordings yet — enable your camera above and make your first
+              recording.
             </p>
           </div>
         </section>
       </main>
 
-      <footer class="text-center p-4 border-t-4 border-black">
-        <a
-          href="https://cowabunga.dev"
-          target="_blank"
-          class="nickelodeon-btn nickelodeon-btn-blue inline-block"
-        >
-          made by this guy
-        </a>
-        <a
-          href="https://github.com/samrocksc/face-practice"
-          target="_blank"
-          class="nickelodeon-btn inline-block"
-        >
-          make it cooler
-        </a>
+      <footer class="site-footer">
+        <div class="footer-links">
+          <a
+            href="https://cowabunga.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="nickelodeon-btn nickelodeon-btn-blue"
+          >
+            made by this guy
+          </a>
+          <a
+            href="https://github.com/samrocksc/face-practice"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="nickelodeon-btn"
+          >
+            make it cooler
+          </a>
+        </div>
       </footer>
     </div>
 

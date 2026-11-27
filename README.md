@@ -20,8 +20,12 @@ Try it out at [https://look.imwithstupid.fun](https://look.imwithstupid.fun)
 - **Categorised question bank**: pick a category (Screening, Behavioural, EM Leadership, System Design, Technical Deep Dives, AI/Agentic, Code Review, Past Interviews) from the dropdown in the question panel
 - Previous / Next / Random navigation within the selected category (Random avoids your five most recent picks)
 - Add custom questions to the current category; they persist in `localStorage` (`interviewPractice.customQuestions.v1`) and survive a refresh. Your selected category and question also survive a refresh (`interviewPractice.selection.v1`)
-- Recordings now store the question **and its category** (IndexedDB v2). New recordings show a category badge; old pre-migration recordings show a muted "Uncategorised" badge
+- Recordings persist across refreshes (stored in IndexedDB v2, including category metadata: legacy recordings show a muted `Uncategorised` badge, new recordings show their category)
 - Real-time speech-to-text captions
+- Camera/mic permission primer (permissions are requested when you opt in, not on page load)
+- Keyboard shortcuts: Space toggles recording; Left/Right arrow keys navigate questions
+- Recording timer and REC status text while recording
+- Whole-face video preview (no cropping) and a favicon
 - Video and audio recording
 - Playback of your recordings
 - Multiple camera support with easy switching (the camera picker now lives inside the recording component)
@@ -61,7 +65,7 @@ This application is built with:
 - Web Components for modular architecture
 - MediaRecorder API for recording
 - Web Speech API for real-time captions
-- Tailwind CSS for styling
+- Hand-written CSS (no utility frameworks, works offline)
 - CSS Grid and Flexbox for responsive layout
 
 ## File Structure
@@ -83,7 +87,7 @@ This application is built with:
 ## Limitations
 
 - Speech recognition works best in Chrome
-- Recordings are stored in browser memory and will be lost on page refresh
+- Recordings are stored per-browser in IndexedDB; they survive a refresh but are not available in other browsers or devices
 - For best results, use in a quiet environment
 - Browsers may not show all camera options until camera permissions are granted. If you don't see all your cameras in the dropdown, click "Refresh Cameras" after allowing camera access.
 
@@ -91,7 +95,7 @@ This application is built with:
 
 To run locally with Makefile (recommended):
 
-1. Run `make serve` to start the server on port 8080
+1. Run `make serve` (or the alias `make start`) to start the server on port 8080
 2. Open `http://localhost:8080` in your browser
 3. To use a different port: `make serve PORT=8081`
 

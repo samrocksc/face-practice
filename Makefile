@@ -15,7 +15,8 @@ help:
 	@echo "  make help      - Show this help message"
 
 # Start the development server
-.PHONY: serve
+.PHONY: serve start
+start: serve ## start is an alias for serve
 serve:
 	@echo "Starting server on http://localhost:$(PORT)"
 	@echo "Press Ctrl+C to stop the server"
