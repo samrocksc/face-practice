@@ -1,19 +1,7 @@
 /* Custom Styles - Interview Practice
    Nickelodeon-flavoured but calm: single shadow token, white cards on a soft
-   amber body, Fredoka (self-hosted) for display/buttons with system sans for
+   amber body, Comic Sans as the playful display face with system sans for
    body copy readability. */
-
-@font-face {
-    font-family: "Fredoka";
-    font-style: normal;
-    font-weight: 400 700;
-    font-stretch: 100%;
-    font-display: swap;
-    src: url("fonts/fredoka-latin.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
-        U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
 
 :root {
     --nick-yellow: #ffcc00;
@@ -26,8 +14,8 @@
     --nick-panel: #f7f4ea;      /* warm neutral section background */
     --nick-shadow: 4px 4px 0 rgba(17, 17, 17, 0.9); /* the one shadow token */
     --nick-font: system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
-    --nick-display-font: "Fredoka",
-        system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+    --nick-display-font: "Comic Sans MS", "Chalkboard SE", "Marker Felt",
+        var(--nick-font);
 }
 
 /* Base */
