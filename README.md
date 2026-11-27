@@ -17,11 +17,14 @@ Can I do this better in react or svelte or whatever? Probably, but I don't want 
 Try it out at [https://look.imwithstupid.fun](https://look.imwithstupid.fun)
 
 - Record yourself answering common interview questions
+- **Categorised question bank**: pick a category (Screening, Behavioural, EM Leadership, System Design, Technical Deep Dives, AI/Agentic, Code Review, Past Interviews) from the dropdown in the question panel
+- Previous / Next / Random navigation within the selected category (Random avoids your five most recent picks)
+- Add custom questions to the current category; they persist in `localStorage` (`interviewPractice.customQuestions.v1`) and survive a refresh. Your selected category and question also survive a refresh (`interviewPractice.selection.v1`)
+- Recordings now store the question **and its category** (IndexedDB v2). New recordings show a category badge; old pre-migration recordings show a muted "Uncategorised" badge
 - Real-time speech-to-text captions
 - Video and audio recording
 - Playback of your recordings
-- Customizable question set(sort of)
-- Multiple camera support with easy switching
+- Multiple camera support with easy switching (the camera picker now lives inside the recording component)
 - Responsive design that works on desktop and mobile
 
 ## Shit you **can't** do(yet)
@@ -65,10 +68,17 @@ This application is built with:
 
 - `index.html` - Main HTML file
 - `js/app.js` - Main JavaScript application file
-- `js/components/InterviewQuestionPanel.js` - Interview question web component
-- `js/components/RecordingControls.js` - Recording controls web component
+- `js/data/questions.js` - Seed question bank (categories + questions, plain data)
+- `js/components/InterviewQuestionPanel.js` - Interview question web component (category picker, navigation, custom questions)
+- `js/components/RecordingControls.js` - Recording controls web component (camera picker lives in here now)
+- `js/utils/RecordingDatabase.js` - IndexedDB helper (version 2, with a `categoryId` index)
 - `styles.css` - Custom styling for the application
 - `Makefile` - Build and run scripts
+
+## Notes
+
+- Custom questions are stored in `localStorage` under `interviewPractice.customQuestions.v1`, keyed by category id. If `localStorage` is unavailable, they stay in memory for the session only.
+- Old recordings that predate categories are loaded as-is and displayed with a muted `Uncategorised` badge; they are never rewritten or backfilled.
 
 ## Limitations
 

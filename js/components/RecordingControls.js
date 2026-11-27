@@ -14,6 +14,17 @@ class RecordingControls extends HTMLElement {
     this.selectedCameraId = null;
     this.cameras = [];
     this.transcript = ""; // Store speech recognition transcript
+    // Current question metadata, kept in sync with the question panel
+    this.currentQuestion = "";
+    this.currentCategoryId = "uncategorised";
+    this.currentCategoryLabel = "Uncategorised";
+  }
+
+  handleQuestionSelected(event) {
+    const detail = event.detail || {};
+    if (detail.question) this.currentQuestion = detail.question;
+    if (detail.categoryId) this.currentCategoryId = detail.categoryId;
+    if (detail.categoryLabel) this.currentCategoryLabel = detail.categoryLabel;
   }
 
   connectedCallback() {
@@ -25,6 +36,15 @@ class RecordingControls extends HTMLElement {
     });
     this.initializeSpeechRecognition();
 
+    // Stay in sync with the question panel's current selection
+    document.addEventListener("question-selected", (event) =>
+      this.handleQuestionSelected(event),
+    );
+    // Pick up an initial selection if it has already been dispatched
+    this.addEventListener("question-selected", (event) =>
+      this.handleQuestionSelected(event),
+    );
+
     // Load existing recordings from IndexedDB after a short delay to ensure DOM is ready
     setTimeout(() => {
       this.loadRecordingsFromDB();
@@ -33,6 +53,19 @@ class RecordingControls extends HTMLElement {
 
   render() {
     this.innerHTML = /* html */ `
+            <div class="camera-picker mb-4">
+                <label for="camera-select" class="font-semibold text-gray-700"
+                  >Select Camera:</label
+                >
+                <select
+                  id="camera-select"
+                  class="flex-1 min-w-[200px] p-2 camera-select"
+                ></select>
+                <button id="refresh-cameras" class="nickelodeon-btn">
+                  Refresh Cameras
+                </button>
+            </div>
+
             <div class="video-container">
                 <video id="video-preview" autoplay muted></video>
                 <div id="captions-display" class="captions-overlay">Speak to see captions here...</div>
@@ -94,6 +127,7 @@ class RecordingControls extends HTMLElement {
         audio: true,
       };
 
+
       this.stream = await navigator.mediaDevices.getUserMedia(constraints);
       const video = this.querySelector("#video-preview");
       if (video) {
@@ -152,7 +186,7 @@ class RecordingControls extends HTMLElement {
         this.transcript = finalTranscript + interimTranscript;
 
         // Update captions display
-        const captionsDisplay = this.querySelector("#captitions-display");
+        const captionsDisplay = this.querySelector("#captions-display");
         if (captionsDisplay) {
           captionsDisplay.textContent =
             this.transcript || "Speak to see captions here...";
@@ -273,16 +307,19 @@ class RecordingControls extends HTMLElement {
   async saveRecording() {
     const blob = new Blob(this.recordedChunks, { type: "video/webm" });
 
-    // Get the current question
+    // Current question metadata from the panel; fall back to the displayed question
     const questionDisplay = document.querySelector("#current-question");
-    const question = questionDisplay
-      ? questionDisplay.textContent
-      : "Interview Practice";
+    const question = this.currentQuestion
+      || (questionDisplay ? questionDisplay.textContent : "Interview Practice");
+    const categoryId = this.currentCategoryId || "uncategorised";
+    const categoryLabel = this.currentCategoryLabel || "Uncategorised";
 
     // Save to IndexedDB
     try {
       const recordingId = await recordingDB.addRecording({
         question: question,
+        categoryId: categoryId,
+        categoryLabel: categoryLabel,
         transcript: this.transcript,
         videoBlob: blob,
         timestamp: new Date().toISOString(),
@@ -291,7 +328,14 @@ class RecordingControls extends HTMLElement {
       console.log("Recording saved to IndexedDB with ID:", recordingId);
 
       // Also display in UI as before
-      this.displayRecordingInUI(blob, question, this.transcript, recordingId);
+      this.displayRecordingInUI(
+        blob,
+        question,
+        this.transcript,
+        recordingId,
+        categoryId,
+        categoryLabel,
+      );
 
       // Reload all recordings to ensure consistency
       this.loadRecordingsFromDB();
@@ -302,68 +346,134 @@ class RecordingControls extends HTMLElement {
       );
 
       // Still display in UI even if DB save fails
-      this.displayRecordingInUI(blob, question, this.transcript);
+      this.displayRecordingInUI(
+        blob,
+        question,
+        this.transcript,
+        null,
+        categoryId,
+        categoryLabel,
+      );
     }
   }
 
-  displayRecordingInUI(blob, question, transcript, recordingId = null) {
-    const url = URL.createObjectURL(blob);
+  // Build one recording card using textContent so user-entered text is never injected as HTML.
+  buildRecordingCard(options) {
+    const { blob, question, recordedLabel, transcript, recordingId, categoryId, categoryLabel } = options;
 
-    // Create a recording item
     const recordingsList = document.querySelector("#recordings-list");
-    if (recordingsList) {
-      // Clear the initial message
-      recordingsList.innerHTML = "";
+    if (!recordingsList) return null;
 
-      const recordingItem = document.createElement("div");
-      recordingItem.className = "recording-item";
+    // Clear the initial message
+    if (recordingsList.querySelector("p")) {
+      recordingsList.innerHTML = "";
+    }
+
+    const recordingItem = document.createElement("div");
+    recordingItem.className = "recording-item";
+    if (recordingId) {
+      recordingItem.dataset.recordingId = recordingId; // Use DB ID
+    }
+
+    const video = document.createElement("video");
+    video.controls = true;
+    video.className = "w-full h-48 object-cover";
+    video.src = URL.createObjectURL(blob);
+
+    const info = document.createElement("div");
+    info.className = "recording-info p-4";
+
+    const showMuted = !categoryId || categoryId === "uncategorised";
+    const badge = document.createElement("span");
+    badge.className = showMuted
+      ? "recording-badge recording-badge-muted"
+      : "recording-badge";
+    badge.textContent = showMuted ? "Uncategorised" : categoryLabel;
+
+    const title = document.createElement("h3");
+    title.className = "text-lg font-bold text-gray-800 mb-2";
+    title.textContent = question;
+
+    const recorded = document.createElement("p");
+    recorded.className = "text-gray-600 text-sm mb-2";
+    recorded.textContent = `Recorded: ${recordedLabel}`;
+
+    info.appendChild(badge);
+    info.appendChild(title);
+    info.appendChild(recorded);
+
+    if (transcript) {
+      const transcriptLine = document.createElement("p");
+      transcriptLine.className = "text-gray-700 text-sm mb-4 bg-gray-100 p-2 rounded";
+      const strong = document.createElement("strong");
+      strong.textContent = "Transcript: ";
+      const transcriptText = document.createElement("span");
+      transcriptText.textContent = transcript;
+      transcriptLine.appendChild(strong);
+      transcriptLine.appendChild(transcriptText);
+      info.appendChild(transcriptLine);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "recording-actions flex gap-2";
+
+    const playButton = document.createElement("button");
+    playButton.className = "play-recording nickelodeon-btn nickelodeon-btn-blue flex-1";
+    playButton.textContent = "Play";
+    playButton.addEventListener("click", () => video.play());
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-recording nickelodeon-btn nickelodeon-btn-red flex-1";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", async () => {
+      recordingItem.remove();
+
+      // Delete from IndexedDB if it has an ID
       if (recordingId) {
-        recordingItem.dataset.recordingId = recordingId; // Use DB ID
+        try {
+          await recordingDB.deleteRecording(recordingId);
+          console.log("Recording deleted from IndexedDB");
+        } catch (error) {
+          console.error("Error deleting recording from IndexedDB:", error);
+        }
       }
 
-      recordingItem.innerHTML = /* html */ `
-                <video controls class="w-full h-48 object-cover"></video>
-                <div class="recording-info p-4">
-                    <h3 class="text-lg font-bold text-gray-800 mb-2">${question}</h3>
-                    <p class="text-gray-600 text-sm mb-2">Recorded: ${new Date().toLocaleString()}</p>
-                    ${transcript ? `<p class="text-gray-700 text-sm mb-4 bg-gray-100 p-2 rounded"><strong>Transcript:</strong> ${transcript}</p>` : ""}
-                    <div class="recording-actions flex gap-2">
-                        <button class="play-recording nickelodeon-btn nickelodeon-btn-blue flex-1">Play</button>
-                        <button class="delete-recording nickelodeon-btn nickelodeon-btn-red flex-1">Delete</button>
-                    </div>
-                </div>
-            `;
+      // Show message if no recordings left
+      if (recordingsList.children.length === 0) {
+        recordingsList.innerHTML =
+          '<p class="text-gray-500 col-span-full text-center py-8">No recordings yet. Start recording to see them here.</p>';
+      }
+    });
 
-      const video = recordingItem.querySelector("video");
-      video.src = url;
+    actions.appendChild(playButton);
+    actions.appendChild(deleteButton);
+    info.appendChild(actions);
 
-      const playButton = recordingItem.querySelector(".play-recording");
-      playButton.addEventListener("click", () => {
-        video.play();
+    recordingItem.appendChild(video);
+    recordingItem.appendChild(info);
+    recordingsList.appendChild(recordingItem);
+    return recordingItem;
+  }
+
+  displayRecordingInUI(
+    blob,
+    question,
+    transcript,
+    recordingId = null,
+    categoryId = "uncategorised",
+    categoryLabel = "Uncategorised",
+  ) {
+    const recordingsList = document.querySelector("#recordings-list");
+    if (recordingsList) {
+      this.buildRecordingCard({
+        blob,
+        question,
+        recordedLabel: new Date().toLocaleString(),
+        transcript,
+        recordingId,
+        categoryId,
+        categoryLabel,
       });
-
-      const deleteButton = recordingItem.querySelector(".delete-recording");
-      deleteButton.addEventListener("click", async () => {
-        recordingItem.remove();
-
-        // Delete from IndexedDB if it has an ID
-        if (recordingId) {
-          try {
-            await recordingDB.deleteRecording(recordingId);
-            console.log("Recording deleted from IndexedDB");
-          } catch (error) {
-            console.error("Error deleting recording from IndexedDB:", error);
-          }
-        }
-
-        // Show message if no recordings left
-        if (recordingsList.children.length === 0) {
-          recordingsList.innerHTML =
-            '<p class="text-gray-500 col-span-full text-center py-8">No recordings yet. Start recording to see them here.</p>';
-        }
-      });
-
-      recordingsList.appendChild(recordingItem);
     }
   }
 
@@ -383,67 +493,15 @@ class RecordingControls extends HTMLElement {
         // We use appendChild to add them in the correct order
         for (let i = 0; i < recordings.length; i++) {
           const recording = recordings[i];
-
-          // Create a temporary container to build the recording item
-          const tempContainer = document.createElement("div");
-
-          // Create the recording item
-          const recordingItem = document.createElement("div");
-          recordingItem.className = "recording-item";
-          if (recording.id) {
-            recordingItem.dataset.recordingId = recording.id;
-          }
-
-          recordingItem.innerHTML = /* html */ `
-                    <video controls class="w-full h-48 object-cover"></video>
-                    <div class="recording-info p-4">
-                        <h3 class="text-lg font-bold text-gray-800 mb-2">${recording.question}</h3>
-                        <p class="text-gray-600 text-sm mb-2">Recorded: ${new Date(recording.timestamp).toLocaleString()}</p>
-                        ${recording.transcript ? `<p class="text-gray-700 text-sm mb-4 bg-gray-100 p-2 rounded"><strong>Transcript:</strong> ${recording.transcript}</p>` : ""}
-                        <div class="recording-actions flex gap-2">
-                            <button class="play-recording nickelodeon-btn nickelodeon-btn-blue flex-1">Play</button>
-                            <button class="delete-recording nickelodeon-btn nickelodeon-btn-red flex-1">Delete</button>
-                        </div>
-                    </div>
-                `;
-
-          // Set up the video
-          const video = recordingItem.querySelector("video");
-          const url = URL.createObjectURL(recording.videoBlob);
-          video.src = url;
-
-          // Set up event listeners
-          const playButton = recordingItem.querySelector(".play-recording");
-          playButton.addEventListener("click", () => {
-            video.play();
+          this.buildRecordingCard({
+            blob: recording.videoBlob,
+            question: recording.question,
+            recordedLabel: new Date(recording.timestamp).toLocaleString(),
+            transcript: recording.transcript,
+            recordingId: recording.id,
+            categoryId: recording.categoryId || "uncategorised",
+            categoryLabel: recording.categoryLabel || "Uncategorised",
           });
-
-          const deleteButton = recordingItem.querySelector(".delete-recording");
-          deleteButton.addEventListener("click", async () => {
-            recordingItem.remove();
-
-            // Delete from IndexedDB
-            if (recording.id) {
-              try {
-                await recordingDB.deleteRecording(recording.id);
-                console.log("Recording deleted from IndexedDB");
-              } catch (error) {
-                console.error(
-                  "Error deleting recording from IndexedDB:",
-                  error,
-                );
-              }
-            }
-
-            // Show message if no recordings left
-            if (recordingsList.children.length === 0) {
-              recordingsList.innerHTML =
-                '<p class="text-gray-500 col-span-full text-center py-8">No recordings yet. Start recording to see them here.</p>';
-            }
-          });
-
-          // Add to the recordings list
-          recordingsList.appendChild(recordingItem);
         }
       }
     } catch (error) {

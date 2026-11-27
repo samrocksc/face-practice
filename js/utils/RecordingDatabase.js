@@ -4,7 +4,7 @@
 class RecordingDatabase {
   constructor() {
     this.dbName = "InterviewPracticeDB";
-    this.version = 1;
+    this.version = 2;
     this.db = null;
   }
 
@@ -22,7 +22,7 @@ class RecordingDatabase {
       request.onupgradeneeded = (event) => {
         const db = event.target.result;
 
-        // Create recordings object store
+        // Create recordings object store on fresh installs
         if (!db.objectStoreNames.contains("recordings")) {
           const store = db.createObjectStore("recordings", {
             keyPath: "id",
@@ -30,6 +30,15 @@ class RecordingDatabase {
           });
           store.createIndex("timestamp", "timestamp", { unique: false });
           store.createIndex("question", "question", { unique: false });
+          store.createIndex("categoryId", "categoryId", { unique: false });
+          return;
+        }
+
+        // Existing install (v1 -> v2): keep the store and all records as-is,
+        // just add the categoryId index if it is missing.
+        const store = event.target.transaction.objectStore("recordings");
+        if (!store.indexNames.contains("categoryId")) {
+          store.createIndex("categoryId", "categoryId", { unique: false });
         }
       };
     });
@@ -47,6 +56,8 @@ class RecordingDatabase {
 
       const recordingData = {
         question: recording.question,
+        categoryId: recording.categoryId || "uncategorised", // Old recordings stay untouched; new ones carry their category
+        categoryLabel: recording.categoryLabel || "Uncategorised",
         transcript: recording.transcript,
         videoData: arrayBuffer, // Store as ArrayBuffer
         videoType: recording.videoBlob.type, // Store the MIME type
