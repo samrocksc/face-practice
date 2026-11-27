@@ -1,6 +1,19 @@
 /* Custom Styles - Interview Practice
    Nickelodeon-flavoured but calm: single shadow token, white cards on a soft
-   amber body, clean sans for reading with Comic Sans kept only as an accent. */
+   amber body, Fredoka (self-hosted) for display/buttons with system sans for
+   body copy readability. */
+
+@font-face {
+    font-family: "Fredoka";
+    font-style: normal;
+    font-weight: 400 700;
+    font-stretch: 100%;
+    font-display: swap;
+    src: url("fonts/fredoka-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+        U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
     --nick-yellow: #ffcc00;
@@ -13,7 +26,8 @@
     --nick-panel: #f7f4ea;      /* warm neutral section background */
     --nick-shadow: 4px 4px 0 rgba(17, 17, 17, 0.9); /* the one shadow token */
     --nick-font: system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
-    --nick-accent-font: "Comic Sans MS", "Chalkboard SE", "Marker Felt", var(--nick-font);
+    --nick-display-font: "Fredoka",
+        system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
 }
 
 /* Base */
@@ -47,7 +61,7 @@ body {
 }
 
 .site-header h1 {
-    font-family: var(--nick-accent-font);
+    font-family: var(--nick-display-font);
     font-size: 2rem;
     margin: 0 0 0.25rem;
 }
@@ -69,7 +83,7 @@ body {
 }
 
 .panel-title {
-    font-family: var(--nick-accent-font);
+    font-family: var(--nick-display-font);
     font-size: 1.5rem;
     margin: 0 0 1rem;
 }
@@ -112,7 +126,7 @@ video:focus-visible {
 
 /* 90s Nickelodeon Style Buttons */
 .nickelodeon-btn {
-    font-family: var(--nick-font);
+    font-family: var(--nick-display-font);
     font-weight: 700;
     font-size: 1rem;
     padding: 10px 20px;
@@ -173,6 +187,7 @@ video:focus-visible {
     align-items: center;
     justify-content: center;
     text-align: center;
+    font-family: var(--nick-display-font);
     font-size: 1.25rem;
     font-weight: 500;
     box-shadow: var(--nick-shadow);
@@ -209,7 +224,7 @@ video:focus-visible {
     border: 4px solid var(--nick-ink);
     border-radius: 0;
     box-shadow: var(--nick-shadow);
-    font-family: var(--nick-font);
+    font-family: var(--nick-display-font);
     font-weight: 700;
     background: #fff;
 }
@@ -392,7 +407,7 @@ video:focus-visible {
 }
 
 .recording-title {
-    font-family: var(--nick-accent-font); /* Comic Sans stays as a deliberate accent here */
+    font-family: var(--nick-display-font); /* playful display font on card titles */
     font-size: 1.05rem;
     margin: 0 0 0.5rem;
     color: #292524;

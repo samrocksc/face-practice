@@ -66,6 +66,7 @@ This application is built with:
 - MediaRecorder API for recording
 - Web Speech API for real-time captions
 - Hand-written CSS (no utility frameworks, works offline)
+- Self-hosted Fredoka font (OFL) for a playful display face; body copy stays on system sans
 - CSS Grid and Flexbox for responsive layout
 
 ## File Structure
