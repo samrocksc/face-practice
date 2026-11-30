@@ -340,6 +340,52 @@ video:focus-visible {
     font-variant-numeric: tabular-nums;
 }
 
+/* On-video answer countdown. Glows red in the last 30 seconds. */
+.countdown-overlay {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    padding: 0.4rem 0.9rem;
+    font-size: 1.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--nick-display-font);
+    border: 3px solid var(--nick-ink);
+    border-radius: 0;
+    line-height: 1;
+    transition: color 0.3s ease;
+}
+
+.countdown-overlay.countdown-warning {
+    color: #ef4444;
+    border-color: #ef4444;
+    animation: countdown-glow 1s ease-in-out infinite;
+}
+
+@keyframes countdown-glow {
+    0%, 100% {
+        box-shadow: 0 0 4px rgba(239, 68, 68, 0.5);
+        text-shadow: 0 0 4px rgba(239, 68, 68, 0.4);
+    }
+    50% {
+        box-shadow: 0 0 18px rgba(239, 68, 68, 0.9);
+        text-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+    }
+}
+
+.countdown-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.countdown-picker .field-label {
+    margin: 0;
+}
+
+
 /* Recording cards */
 .recordings-grid {
     display: grid;

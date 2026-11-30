@@ -18,6 +18,10 @@ class RecordingControls extends HTMLElement {
     this.currentQuestion = "";
     this.currentCategoryId = "uncategorised";
     this.currentCategoryLabel = "Uncategorised";
+    // Countdown timer: duration in seconds, chosen before each answer
+    this.countdownDuration = 120;
+    this.countdownEndTime = null;
+    this.countdownInterval = null;
   }
 
   handleQuestionSelected(event) {
@@ -79,12 +83,23 @@ class RecordingControls extends HTMLElement {
             <div class="video-container">
                 <video id="video-preview" autoplay muted playsinline></video>
                 <div id="captions-display" class="captions-overlay">Speak to see captions here...</div>
+                <div id="countdown-display" class="countdown-overlay hidden" aria-live="off">2:00</div>
             </div>
 
             <div class="recording-controls">
                 <button id="start-recording" class="nickelodeon-btn nickelodeon-btn-red" title="Keyboard shortcut: Space">Start Recording</button>
                 <button id="stop-recording" class="nickelodeon-btn nickelodeon-btn-blue" title="Keyboard shortcut: Space" disabled>Stop Recording</button>
                 <button id="playback" class="nickelodeon-btn nickelodeon-btn-green" disabled>Play Recording</button>
+                <div class="countdown-picker">
+                    <label for="countdown-select" class="field-label">Max answer length:</label>
+                    <select id="countdown-select" class="camera-select" aria-label="Countdown duration">
+                        <option value="60">1:00</option>
+                        <option value="90">1:30</option>
+                        <option value="120" selected>2:00</option>
+                        <option value="180">3:00</option>
+                        <option value="300">5:00</option>
+                    </select>
+                </div>
             </div>
 
             <div class="recording-status">
@@ -106,6 +121,14 @@ class RecordingControls extends HTMLElement {
     this.querySelector("#playback").addEventListener("click", () =>
       this.playRecording(),
     );
+
+    // Countdown duration picker
+    const countdownSelect = this.querySelector("#countdown-select");
+    if (countdownSelect) {
+      countdownSelect.addEventListener("change", (e) => {
+        this.countdownDuration = parseInt(e.target.value, 10);
+      });
+    }
 
     // Camera selection
     const cameraSelect = this.querySelector("#camera-select");
@@ -329,6 +352,9 @@ class RecordingControls extends HTMLElement {
         () => this.updateRecordingTime(),
         1000,
       );
+
+      // Start answer countdown
+      this.startCountdown();
     } catch (error) {
       console.error("Error starting recording:", error);
       alert("Error starting recording: " + error.message);
@@ -358,6 +384,53 @@ class RecordingControls extends HTMLElement {
       // Stop recording timer
       clearInterval(this.recordingInterval);
       this.querySelector("#recording-time").textContent = "00:00";
+
+      // Stop and reset the countdown overlay
+      this.stopCountdown();
+    }
+  }
+
+  // Countdown that runs while recording; glows red in the last 30 seconds
+  // and auto-stops the recording when it hits zero.
+  startCountdown() {
+    this.countdownEndTime = Date.now() + this.countdownDuration * 1000;
+    const display = this.querySelector("#countdown-display");
+    if (display) {
+      display.classList.remove("hidden", "countdown-warning");
+    }
+    this.updateCountdown();
+    this.countdownInterval = setInterval(() => this.updateCountdown(), 250);
+  }
+
+  stopCountdown() {
+    clearInterval(this.countdownInterval);
+    this.countdownInterval = null;
+    this.countdownEndTime = null;
+    const display = this.querySelector("#countdown-display");
+    if (display) {
+      display.classList.add("hidden");
+      display.classList.remove("countdown-warning");
+    }
+  }
+
+  updateCountdown() {
+    const display = this.querySelector("#countdown-display");
+    if (!display || this.countdownEndTime === null) return;
+
+    const remainingMs = Math.max(0, this.countdownEndTime - Date.now());
+    const remainingSeconds = Math.ceil(remainingMs / 1000);
+    const minutes = Math.floor(remainingSeconds / 60).toString();
+    const seconds = (remainingSeconds % 60).toString().padStart(2, "0");
+    display.textContent = `${minutes}:${seconds}`;
+
+    if (remainingSeconds <= 30) {
+      display.classList.add("countdown-warning");
+    }
+
+    if (remainingSeconds <= 0) {
+      this.stopCountdown();
+      // Force the wrap-up: stop the recording automatically
+      this.stopRecording();
     }
   }
 
