@@ -20,12 +20,13 @@ start: serve ## start is an alias for serve
 serve:
 	@echo "Starting server on http://localhost:$(PORT)"
 	@echo "Press Ctrl+C to stop the server"
-	python3 -m http.server $(PORT)
+	python3 serve.py $(PORT)
 
 # Kill any running Python HTTP servers
 .PHONY: clean
 clean:
 	@echo "Killing any running Python HTTP servers..."
+	@-pkill -f "python.*serve.py" || true
 	@-pkill -f "python.*http.server" || true
 	@echo "Done."
 

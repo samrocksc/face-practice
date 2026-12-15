@@ -85,6 +85,8 @@ This application is built with:
 
 ## Notes
 
+- Ollama (and other OpenAI-compatible servers) must allow the app's origin or the browser will block model loading and feedback with a CORS error. Run Ollama with `OLLAMA_ORIGINS` set to include the page origin, e.g. `OLLAMA_ORIGINS="*"`, and restart before loading models.
+
 - Custom questions are stored in `localStorage` under `interviewPractice.customQuestions.v1`, keyed by category id. If `localStorage` is unavailable, they stay in memory for the session only.
 - Old recordings that predate categories are loaded as-is and displayed with a muted `Uncategorised` badge; they are never rewritten or backfilled.
 - AI feedback settings (including the API key) are stored in `localStorage` under `aiFeedbackConfig` and are only ever sent to the base URL you configure. Feedback results are stored on the recording records in IndexedDB; no schema version bump was needed.
@@ -106,11 +108,15 @@ To run locally with Makefile (recommended):
 
 To run locally manually:
 
-1. Serve the files using a local web server:
+1. Serve the files using the bundled cache-busting server:
 
    ```bash
-   python3 -m http.server 8080
+   python3 serve.py 8080
    ```
+
+   This is the same as `python3 -m http.server`, but it sends
+   `Cache-Control: no-store`, so a normal refresh always picks up the latest
+   JS and CSS (stale cached CSS against fresh JavaScript breaks the layout).
 
 2. Open `http://localhost:8080` in your browser
 
