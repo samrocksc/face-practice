@@ -19,6 +19,9 @@ class RecordingControls extends HTMLElement {
     this.selectedCameraId = null;
     this.cameras = [];
     this.transcript = ""; // Store speech recognition transcript
+    // Finals accumulated across speech-recognition restarts (see onend)
+    this.transcriptFinals = "";
+    this.transcriptCarryPending = false;
     // Current question metadata, kept in sync with the question panel
     this.currentQuestion = "";
     this.currentCategoryId = "uncategorised";
@@ -256,20 +259,33 @@ class RecordingControls extends HTMLElement {
       this.speechRecognition.interimResults = true;
 
       this.speechRecognition.onresult = (event) => {
-        let interimTranscript = "";
-        let finalTranscript = "";
+        // Rebuild from ALL results, not just event.resultIndex onwards: the
+        // results list carries every final + interim so far, while
+        // resultIndex only marks what is new in this event. The old handler
+        // started from resultIndex and overwrote the transcript, which
+        // dropped everything except the newest sentence chunk.
+        let finals = "";
+        let interim = "";
 
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += transcript + " ";
+        for (let i = 0; i < event.results.length; i++) {
+          const result = event.results[i];
+          if (result.isFinal) {
+            finals += result[0].transcript + " ";
           } else {
-            interimTranscript += transcript;
+            interim += result[0].transcript;
           }
         }
 
+        if (this.transcriptCarryPending) {
+          // Recognition restarted (see onend): event.results only covers the
+          // new session, so prefix the finals captured before the restart.
+          finals = this.transcriptFinals + finals;
+          this.transcriptCarryPending = false;
+        }
+        this.transcriptFinals = finals;
+
         // Update the transcript property
-        this.transcript = finalTranscript + interimTranscript;
+        this.transcript = finals + interim;
 
         // Update captions display
         const captionsDisplay = this.querySelector("#captions-display");
@@ -281,6 +297,20 @@ class RecordingControls extends HTMLElement {
 
       this.speechRecognition.onerror = (event) => {
         console.error("Speech recognition error:", event.error);
+      };
+
+      // Chrome periodically stops continuous recognition (silence timeouts,
+      // engine hiccups). Restart while still recording and carry the finals
+      // so the answer transcript stays complete end to end.
+      this.speechRecognition.onend = () => {
+        if (this.isRecording && this.speechRecognition) {
+          this.transcriptCarryPending = true;
+          try {
+            this.speechRecognition.start();
+          } catch (error) {
+            console.error("Speech recognition restart failed:", error);
+          }
+        }
       };
     } else {
       console.log("Speech recognition not supported in this browser");
@@ -310,6 +340,8 @@ class RecordingControls extends HTMLElement {
 
     this.recordedChunks = [];
     this.transcript = ""; // Reset transcript
+    this.transcriptFinals = "";
+    this.transcriptCarryPending = false;
 
     // Clear captions display
     const captionsDisplay = this.querySelector("#captions-display");
