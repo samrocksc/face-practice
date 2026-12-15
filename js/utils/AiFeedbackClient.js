@@ -27,11 +27,25 @@ function requestHeaders(apiKey) {
   return base;
 }
 
+// Browsers surface CORS/network failures as a bare TypeError from fetch;
+// translate that into something actionable (Ollama's OLLAMA_ORIGINS is the
+// common culprit when the app origin differs from the endpoint origin).
+function wrapNetworkError(error, action) {
+  if (error instanceof TypeError) {
+    throw new Error(
+      `${action} could not reach the endpoint (network or CORS error). ` +
+        "If this is Ollama on another host or port, start it with " +
+        'OLLAMA_ORIGINS set to include this page\'s origin, e.g. OLLAMA_ORIGINS="*".',
+    );
+  }
+  throw error;
+}
+
 // List model ids from GET /v1/models so the user can pick instead of typing.
 export async function fetchModels(baseUrl, apiKey) {
   const response = await fetch(`${normalizeBaseUrl(baseUrl)}/models`, {
     headers: requestHeaders(apiKey),
-  });
+  }).catch((error) => wrapNetworkError(error, "Loading models"));
   if (!response.ok) {
     throw new Error(
       `Could not load models (HTTP ${response.status}). Check the base URL.`,
@@ -139,7 +153,7 @@ export async function requestFeedback(options) {
         ],
       }),
     },
-  );
+  ).catch((error) => wrapNetworkError(error, "Getting feedback"));
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
