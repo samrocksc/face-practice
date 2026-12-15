@@ -535,6 +535,12 @@ textarea.feedback-input {
     margin: 0;
 }
 
+/* .feedback-fields comes later in this file and sets display:grid, which
+   would beat .hidden, so pair the selectors like .permission-error.hidden */
+.feedback-fields.hidden {
+    display: none;
+}
+
 .feedback-model-row {
     display: flex;
     gap: 0.5rem;

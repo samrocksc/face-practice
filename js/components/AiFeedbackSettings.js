@@ -19,8 +19,8 @@ class AiFeedbackSettings extends HTMLElement {
     this.render();
     this.populateValues();
     this.setupEventListeners();
-    // Pre-fill the picker quietly if the endpoint is already usable.
-    if (this.config.baseUrl) {
+    // Pre-fill the picker quietly if feedback is on and the endpoint is usable.
+    if (this.config.enabled && this.config.baseUrl) {
       this.loadModels(true);
     }
   }
