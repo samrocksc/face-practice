@@ -8,7 +8,6 @@ const STORAGE_KEY = "aiFeedbackConfig";
 const DEFAULT_CONFIG = {
   enabled: false,
   baseUrl: "",
-  apiKey: "",
   model: "",
   temperature: 0.3,
   customInstructions: "",

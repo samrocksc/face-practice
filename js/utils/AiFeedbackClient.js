@@ -1,6 +1,6 @@
 // js/utils/AiFeedbackClient.js
-// Talks to an OpenAI-compatible chat completions endpoint (Ollama, OpenAI,
-// LM Studio, ...) and returns structured interview feedback.
+// Talks to a local or Tailscale Ollama server's OpenAI-compatible chat
+// endpoint and returns structured interview feedback.
 
 import {
   loadFeedbackConfig,
@@ -21,10 +21,8 @@ function normalizeBaseUrl(url) {
   return String(url || "").trim().replace(/\/+$/, "");
 }
 
-function requestHeaders(apiKey) {
-  const base = { "Content-Type": "application/json" };
-  if (apiKey) base.Authorization = `Bearer ${apiKey}`;
-  return base;
+function requestHeaders() {
+  return { "Content-Type": "application/json" };
 }
 
 // Browsers surface CORS/network failures as a bare TypeError from fetch;
@@ -42,9 +40,9 @@ function wrapNetworkError(error, action) {
 }
 
 // List model ids from GET /v1/models so the user can pick instead of typing.
-export async function fetchModels(baseUrl, apiKey) {
+export async function fetchModels(baseUrl) {
   const response = await fetch(`${normalizeBaseUrl(baseUrl)}/models`, {
-    headers: requestHeaders(apiKey),
+    headers: requestHeaders(),
   }).catch((error) => wrapNetworkError(error, "Loading models"));
   if (!response.ok) {
     throw new Error(
@@ -139,7 +137,7 @@ export async function requestFeedback(options) {
     `${normalizeBaseUrl(config.baseUrl)}/chat/completions`,
     {
       method: "POST",
-      headers: requestHeaders(config.apiKey),
+      headers: requestHeaders(),
       body: JSON.stringify({
         model: config.model,
         temperature: config.temperature,

@@ -22,7 +22,7 @@ Try it out at [https://look.imwithstupid.fun](https://look.imwithstupid.fun)
 - Add custom questions to the current category; they persist in `localStorage` (`interviewPractice.customQuestions.v1`) and survive a refresh. Your selected category and question also survive a refresh (`interviewPractice.selection.v1`)
 - Recordings persist across refreshes (stored in IndexedDB v2, including category metadata: legacy recordings show a muted `Uncategorised` badge, new recordings show their category)
 - Real-time speech-to-text captions
-- **AI feedback**: configure any OpenAI-compatible endpoint (Ollama, OpenAI, LM Studio) in the AI Feedback panel, then hit "Get AI Feedback" on a saved take to get structured critique (Structure, Length, Content, Terminology, Relevance) that persists with the recording
+- **AI feedback**: point the AI Feedback panel at a local or Tailscale Ollama server (OpenAI-compatible /v1 base), then hit "Get AI Feedback" on a saved take to get structured critique (Structure, Length, Content, Terminology, Relevance) that persists with the recording. No API keys: cloud providers like ollama.com cannot be called from a browser at all, so they are deliberately out of scope
 - Camera/mic permission primer (permissions are requested when you opt in, not on page load)
 - Keyboard shortcuts: Space toggles recording; Left/Right arrow keys navigate questions
 - Recording timer and REC status text while recording
@@ -76,7 +76,7 @@ This application is built with:
 - `js/data/questions.js` - Seed question bank (categories + questions, plain data)
 - `js/components/InterviewQuestionPanel.js` - Interview question web component (category picker, navigation, custom questions)
 - `js/components/RecordingControls.js` - Recording controls web component (camera picker lives in here now)
-- `js/components/AiFeedbackSettings.js` - AI feedback endpoint settings web component (base URL, API key, model picker, temperature, custom instructions)
+- `js/components/AiFeedbackSettings.js` - AI feedback endpoint settings web component (base URL, model picker, temperature, custom instructions)
 - `js/utils/RecordingDatabase.js` - IndexedDB helper (version 2, with a `categoryId` index)
 - `js/utils/FeedbackConfig.js` - localStorage-backed AI feedback config helper
 - `js/utils/AiFeedbackClient.js` - OpenAI-compatible chat endpoint client with structured output parsing
@@ -85,11 +85,11 @@ This application is built with:
 
 ## Notes
 
-- Ollama (and other OpenAI-compatible servers) must allow the app's origin or the browser will block model loading and feedback with a CORS error. Run Ollama with `OLLAMA_ORIGINS` set to include the page origin, e.g. `OLLAMA_ORIGINS="*"`, and restart before loading models.
+- Only local or Tailscale Ollama servers are supported. Cloud providers like ollama.com cannot be called from a browser (they refuse CORS preflights), and no API key wiring exists by design. An Ollama server must allow the app's origin or the browser will block model loading and feedback with a CORS error: ollama allows `localhost` origins by default; for a server on another machine, set `OLLAMA_ORIGINS` to include the page origin, e.g. `OLLAMA_ORIGINS="*"`, and restart before loading models.
 
 - Custom questions are stored in `localStorage` under `interviewPractice.customQuestions.v1`, keyed by category id. If `localStorage` is unavailable, they stay in memory for the session only.
 - Old recordings that predate categories are loaded as-is and displayed with a muted `Uncategorised` badge; they are never rewritten or backfilled.
-- AI feedback settings (including the API key) are stored in `localStorage` under `aiFeedbackConfig` and are only ever sent to the base URL you configure. Feedback results are stored on the recording records in IndexedDB; no schema version bump was needed.
+- AI feedback settings are stored in `localStorage` under `aiFeedbackConfig` and are only ever sent to the base URL you configure. No API keys are stored or sent. Feedback results are stored on the recording records in IndexedDB; no schema version bump was needed.
 
 ## Limitations
 

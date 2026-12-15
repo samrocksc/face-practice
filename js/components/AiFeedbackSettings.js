@@ -1,7 +1,6 @@
 // js/components/AiFeedbackSettings.js
-// On-page configuration for the OpenAI-compatible feedback endpoint.
-// Fields auto-save to localStorage; the key never leaves the browser except
-// to the configured endpoint itself.
+// On-page configuration for a local or Tailscale Ollama feedback endpoint.
+// Fields auto-save to localStorage; no API keys are used or stored.
 
 import {
   loadFeedbackConfig,
@@ -33,9 +32,8 @@ class AiFeedbackSettings extends HTMLElement {
         <span>Enable AI feedback</span>
       </label>
       <p id="feedback-enabled-hint" class="feedback-hint hidden">
-        Runs against any OpenAI-compatible chat endpoint (Ollama, OpenAI, LM
-        Studio...). Text only: the saved transcript and question are sent to
-        the endpoint you configure below.
+        Runs against a local or Tailscale Ollama server. Text only: the saved
+        transcript and question are sent to the endpoint you configure below.
       </p>
 
       <div class="feedback-fields hidden">
@@ -50,18 +48,6 @@ class AiFeedbackSettings extends HTMLElement {
             spellcheck="false"
           />
           <p class="feedback-hint">Base only - /chat/completions and /models are appended for you.</p>
-        </div>
-
-        <div class="feedback-field">
-          <label class="field-label" for="feedback-api-key">API key (optional)</label>
-          <input
-            id="feedback-api-key"
-            class="feedback-input"
-            type="password"
-            placeholder="Leave empty for local Ollama"
-            autocomplete="off"
-          />
-          <p class="feedback-hint">Stored in this browser only, sent only to the base URL above.</p>
         </div>
 
         <div class="feedback-field">
@@ -106,7 +92,6 @@ class AiFeedbackSettings extends HTMLElement {
     const { config } = this;
     this.querySelector("#feedback-enabled").checked = Boolean(config.enabled);
     this.querySelector("#feedback-base-url").value = config.baseUrl || "";
-    this.querySelector("#feedback-api-key").value = config.apiKey || "";
     this.querySelector("#feedback-temperature").value = config.temperature ?? 0.3;
     this.querySelector("#feedback-custom").value = config.customInstructions || "";
     this.populateModelSelect(config.model || "");
@@ -207,13 +192,6 @@ class AiFeedbackSettings extends HTMLElement {
       });
     }
 
-    const apiKey = this.querySelector("#feedback-api-key");
-    if (apiKey) {
-      apiKey.addEventListener("change", () =>
-        this.updateConfig("apiKey", apiKey.value.trim()),
-      );
-    }
-
     const modelSelect = this.querySelector("#feedback-model");
     if (modelSelect) {
       modelSelect.addEventListener("change", () =>
@@ -263,7 +241,7 @@ class AiFeedbackSettings extends HTMLElement {
 
     if (loadButton) loadButton.disabled = true;
     try {
-      const models = await fetchModels(baseUrl, this.config.apiKey);
+      const models = await fetchModels(baseUrl);
       this.populateModelSelect(this.config.model, models);
       if (errorDisplay) errorDisplay.classList.add("hidden");
       if (!models.length && !silent) {
