@@ -161,6 +161,13 @@ class AiFeedbackSettings extends HTMLElement {
       option.textContent = `${previous} (saved)`;
       select.appendChild(option);
       select.value = previous;
+    } else if (models && models.length > 0) {
+      // No model chosen yet. A rebuilt select silently displays its first
+      // option without firing a change event, which used to leave
+      // config.model empty while the dropdown looked configured. Preselect
+      // the first model and persist it so what you see is what is saved.
+      select.value = models[0];
+      this.updateConfig("model", models[0]);
     }
   }
 

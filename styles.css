@@ -469,6 +469,8 @@ video:focus-visible {
 .recording-actions {
     display: flex;
     gap: 0.5rem;
+    row-gap: 0.75rem;
+    flex-wrap: wrap;    /* three buttons no longer overflow the card */
 }
 
 .recording-actions .nickelodeon-btn {
