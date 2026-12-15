@@ -1,5 +1,10 @@
 // js/components/RecordingControls.js
 import recordingDB from "../utils/RecordingDatabase.js";
+import {
+  loadFeedbackConfig,
+  isFeedbackConfigured,
+} from "../utils/FeedbackConfig.js";
+import { requestFeedback } from "../utils/AiFeedbackClient.js";
 
 class RecordingControls extends HTMLElement {
   constructor() {
@@ -502,7 +507,7 @@ class RecordingControls extends HTMLElement {
 
   // Build one recording card using textContent so user-entered text is never injected as HTML.
   buildRecordingCard(options) {
-    const { blob, question, recordedLabel, transcript, recordingId, categoryId, categoryLabel } = options;
+    const { blob, question, recordedLabel, transcript, recordingId, categoryId, categoryLabel, feedback } = options;
 
     const recordingsList = document.querySelector("#recordings-list");
     if (!recordingsList) return null;
@@ -593,7 +598,31 @@ class RecordingControls extends HTMLElement {
 
     actions.appendChild(playButton);
     actions.appendChild(deleteButton);
+
+    // AI feedback: explicit button, only meaningful for takes that were
+    // saved to the database and have a transcript.
+    const feedbackButton = document.createElement("button");
+    feedbackButton.className = "feedback-recording nickelodeon-btn nickelodeon-btn-green";
+    feedbackButton.textContent = "Get AI Feedback";
+    if (!recordingId) {
+      feedbackButton.title = "This take is not saved, so feedback cannot be stored.";
+    } else if (!transcript) {
+      feedbackButton.title = "No transcript was captured for this take.";
+    }
+    feedbackButton.disabled = !recordingId || !transcript;
+
+    const feedbackBox = document.createElement("div");
+    feedbackBox.className = "feedback-box hidden";
+    if (feedback) {
+      this.renderFeedback(feedbackBox, feedback);
+    }
+    feedbackButton.addEventListener("click", () =>
+      this.runFeedback(feedbackButton, feedbackBox, recordingId, question, transcript),
+    );
+
+    actions.appendChild(feedbackButton);
     info.appendChild(actions);
+    info.appendChild(feedbackBox);
 
     recordingItem.appendChild(video);
     recordingItem.appendChild(info);
@@ -623,6 +652,116 @@ class RecordingControls extends HTMLElement {
     }
   }
 
+  // Ask the configured endpoint for feedback and persist it on the recording.
+  async runFeedback(button, box, recordingId, question, transcript) {
+    const config = loadFeedbackConfig();
+    if (!config.enabled) {
+      this.showFeedbackError(box, "AI feedback is disabled - enable it in the AI Feedback panel.");
+      return;
+    }
+    if (!isFeedbackConfigured(config)) {
+      this.showFeedbackError(box, "Pick an endpoint and model in the AI Feedback panel first.");
+      return;
+    }
+
+    button.disabled = true;
+    box.classList.remove("hidden");
+    box.innerHTML = "";
+    const status = document.createElement("p");
+    status.className = "feedback-status";
+    status.textContent = "Generating feedback...";
+    box.appendChild(status);
+
+    try {
+      const feedback = await requestFeedback({
+        question,
+        transcript,
+        wordCount: transcript.trim().split(/\s+/).filter(Boolean).length,
+        targetSeconds: this.countdownDuration,
+      });
+      await recordingDB.saveFeedback(recordingId, feedback);
+      this.renderFeedback(box, feedback);
+    } catch (error) {
+      console.error("AI feedback failed:", error);
+      this.showFeedbackError(box, error.message || "Could not get feedback from the endpoint.");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // Render a saved feedback object using textContent everywhere so endpoint
+  // output is never injected as HTML.
+  renderFeedback(container, feedback) {
+    container.classList.remove("hidden");
+    container.innerHTML = "";
+
+    if (feedback.summary) {
+      const summary = document.createElement("p");
+      summary.className = "feedback-summary";
+      summary.textContent = feedback.summary;
+      container.appendChild(summary);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "feedback-sections";
+    (feedback.sections || []).forEach((section) => {
+      const card = document.createElement("div");
+      card.className = "feedback-section";
+
+      const head = document.createElement("h4");
+      head.className = "feedback-section-title";
+      head.textContent = section.label;
+      card.appendChild(head);
+
+      if (typeof section.score === "number") {
+        const score = document.createElement("span");
+        score.className =
+          "feedback-score" +
+          (section.score >= 7
+            ? " feedback-score-good"
+            : section.score <= 4
+              ? " feedback-score-low"
+              : "");
+        score.textContent = `${section.score}/10`;
+        head.appendChild(score);
+      }
+
+      if (section.feedback) {
+        const text = document.createElement("p");
+        text.className = "feedback-text";
+        text.textContent = section.feedback;
+        card.appendChild(text);
+      }
+
+      if (section.fix) {
+        const fix = document.createElement("p");
+        fix.className = "feedback-fix";
+        fix.textContent = `Next take: ${section.fix}`;
+        card.appendChild(fix);
+      }
+
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+
+    if (feedback.model) {
+      const meta = document.createElement("p");
+      meta.className = "feedback-meta muted-note";
+      meta.textContent = `${feedback.model} - ${new Date(feedback.createdAt).toLocaleString()}`;
+      container.appendChild(meta);
+    }
+  }
+
+  showFeedbackError(container, message) {
+    container.classList.remove("hidden");
+    container.innerHTML = "";
+    const note = document.createElement("p");
+    note.className = "feedback-error";
+    note.setAttribute("role", "alert");
+    note.textContent = message;
+    container.appendChild(note);
+  }
+
   async loadRecordingsFromDB() {
     try {
       const recordings = await recordingDB.getAllRecordings();
@@ -647,6 +786,7 @@ class RecordingControls extends HTMLElement {
             recordingId: recording.id,
             categoryId: recording.categoryId || "uncategorised",
             categoryLabel: recording.categoryLabel || "Uncategorised",
+            feedback: recording.feedback || null,
           });
         }
       }

@@ -122,6 +122,32 @@ class RecordingDatabase {
     });
   }
 
+  // Store AI feedback on an existing recording record. Feedback is just an
+  // extra property, so no schema version bump is required.
+  async saveFeedback(id, feedback) {
+    if (!this.db) await this.init();
+
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction(["recordings"], "readwrite");
+      const store = transaction.objectStore("recordings");
+
+      const getRequest = store.get(id);
+
+      getRequest.onsuccess = () => {
+        const record = getRequest.result;
+        if (!record) {
+          reject(new Error("Recording not found"));
+          return;
+        }
+        record.feedback = feedback;
+        const putRequest = store.put(record);
+        putRequest.onsuccess = () => resolve();
+        putRequest.onerror = () => reject(putRequest.error);
+      };
+      getRequest.onerror = () => reject(getRequest.error);
+    });
+  }
+
   async deleteRecording(id) {
     if (!this.db) await this.init();
 

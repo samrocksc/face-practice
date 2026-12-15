@@ -22,6 +22,7 @@ Try it out at [https://look.imwithstupid.fun](https://look.imwithstupid.fun)
 - Add custom questions to the current category; they persist in `localStorage` (`interviewPractice.customQuestions.v1`) and survive a refresh. Your selected category and question also survive a refresh (`interviewPractice.selection.v1`)
 - Recordings persist across refreshes (stored in IndexedDB v2, including category metadata: legacy recordings show a muted `Uncategorised` badge, new recordings show their category)
 - Real-time speech-to-text captions
+- **AI feedback**: configure any OpenAI-compatible endpoint (Ollama, OpenAI, LM Studio) in the AI Feedback panel, then hit "Get AI Feedback" on a saved take to get structured critique (Structure, Length, Content, Terminology, Relevance) that persists with the recording
 - Camera/mic permission primer (permissions are requested when you opt in, not on page load)
 - Keyboard shortcuts: Space toggles recording; Left/Right arrow keys navigate questions
 - Recording timer and REC status text while recording
@@ -35,7 +36,6 @@ Try it out at [https://look.imwithstupid.fun](https://look.imwithstupid.fun)
 
 - [ ]track your face
 - (write markdown)
-- [ ] assess your answers
 - [ ] Download your answers
 - [ ] Save your videos(may never happen, i don't want to pay for this)
 
@@ -76,7 +76,10 @@ This application is built with:
 - `js/data/questions.js` - Seed question bank (categories + questions, plain data)
 - `js/components/InterviewQuestionPanel.js` - Interview question web component (category picker, navigation, custom questions)
 - `js/components/RecordingControls.js` - Recording controls web component (camera picker lives in here now)
+- `js/components/AiFeedbackSettings.js` - AI feedback endpoint settings web component (base URL, API key, model picker, temperature, custom instructions)
 - `js/utils/RecordingDatabase.js` - IndexedDB helper (version 2, with a `categoryId` index)
+- `js/utils/FeedbackConfig.js` - localStorage-backed AI feedback config helper
+- `js/utils/AiFeedbackClient.js` - OpenAI-compatible chat endpoint client with structured output parsing
 - `styles.css` - Custom styling for the application
 - `Makefile` - Build and run scripts
 
@@ -84,6 +87,7 @@ This application is built with:
 
 - Custom questions are stored in `localStorage` under `interviewPractice.customQuestions.v1`, keyed by category id. If `localStorage` is unavailable, they stay in memory for the session only.
 - Old recordings that predate categories are loaded as-is and displayed with a muted `Uncategorised` badge; they are never rewritten or backfilled.
+- AI feedback settings (including the API key) are stored in `localStorage` under `aiFeedbackConfig` and are only ever sent to the base URL you configure. Feedback results are stored on the recording records in IndexedDB; no schema version bump was needed.
 
 ## Limitations
 

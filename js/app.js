@@ -1,6 +1,7 @@
 // import our web components
 import InterviewQuestionPanel from "./components/InterviewQuestionPanel.js";
 import RecordingControls from "./components/RecordingControls.js";
+import AiFeedbackSettings from "./components/AiFeedbackSettings.js";
 
 // Initialize the app when the DOM is loaded
 document.addEventListener("DOMContentLoaded", () => {
