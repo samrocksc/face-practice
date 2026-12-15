@@ -17,6 +17,7 @@ class AiFeedbackSettings extends HTMLElement {
 
   connectedCallback() {
     this.render();
+    this.populateValues();
     this.setupEventListeners();
     // Pre-fill the picker quietly if the endpoint is already usable.
     if (this.config.baseUrl) {
@@ -31,13 +32,13 @@ class AiFeedbackSettings extends HTMLElement {
         <input type="checkbox" id="feedback-enabled" aria-describedby="feedback-enabled-hint" />
         <span>Enable AI feedback</span>
       </label>
-      <p id="feedback-enabled-hint" class="feedback-hint">
+      <p id="feedback-enabled-hint" class="feedback-hint hidden">
         Runs against any OpenAI-compatible chat endpoint (Ollama, OpenAI, LM
         Studio...). Text only: the saved transcript and question are sent to
         the endpoint you configure below.
       </p>
 
-      <div class="feedback-fields">
+      <div class="feedback-fields hidden">
         <div class="feedback-field">
           <label class="field-label" for="feedback-base-url">Endpoint base URL</label>
           <input
@@ -109,6 +110,25 @@ class AiFeedbackSettings extends HTMLElement {
     this.querySelector("#feedback-temperature").value = config.temperature ?? 0.3;
     this.querySelector("#feedback-custom").value = config.customInstructions || "";
     this.populateModelSelect(config.model || "");
+    this.updateFieldsVisibility();
+  }
+
+  // Collapsed by default: only the toggle shows until it is switched on.
+  updateFieldsVisibility() {
+    const checkbox = this.querySelector("#feedback-enabled");
+    const show = Boolean(checkbox && checkbox.checked);
+
+    const hint = this.querySelector("#feedback-enabled-hint");
+    if (hint) hint.classList.toggle("hidden", !show);
+
+    const fields = this.querySelector(".feedback-fields");
+    if (fields) fields.classList.toggle("hidden", !show);
+
+    // Stale inline errors should not linger while collapsed.
+    if (!show) {
+      const modelError = this.querySelector("#feedback-model-error");
+      if (modelError) modelError.classList.add("hidden");
+    }
   }
 
   populateModelSelect(selectedModel, models) {
@@ -162,9 +182,14 @@ class AiFeedbackSettings extends HTMLElement {
   setupEventListeners() {
     const enabled = this.querySelector("#feedback-enabled");
     if (enabled) {
-      enabled.addEventListener("change", () =>
-        this.updateConfig("enabled", enabled.checked),
-      );
+      enabled.addEventListener("change", () => {
+        this.updateConfig("enabled", enabled.checked);
+        this.updateFieldsVisibility();
+        // First-time enable: quietly fetch the model list if we can.
+        if (enabled.checked && this.config.baseUrl) {
+          this.loadModels(true);
+        }
+      });
     }
 
     const baseUrl = this.querySelector("#feedback-base-url");
