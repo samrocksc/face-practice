@@ -507,17 +507,8 @@ class RecordingControls extends HTMLElement {
 
       console.log("Recording saved to IndexedDB with ID:", recordingId);
 
-      // Also display in UI as before
-      this.displayRecordingInUI(
-        blob,
-        question,
-        this.transcript,
-        recordingId,
-        categoryId,
-        categoryLabel,
-      );
-
-      // Reload all recordings to ensure consistency
+      // The recording card renders from the DB reload below; rendering here
+      // as well would append the new take twice.
       this.loadRecordingsFromDB();
     } catch (error) {
       console.error("Error saving recording to IndexedDB:", error);
@@ -544,10 +535,11 @@ class RecordingControls extends HTMLElement {
     const recordingsList = document.querySelector("#recordings-list");
     if (!recordingsList) return null;
 
-    // Clear the initial message
-    if (recordingsList.querySelector("p")) {
-      recordingsList.innerHTML = "";
-    }
+    // Remove the empty-state note only. The old check
+    // (recordingsList.querySelector("p")) also matched the <p> elements
+    // inside recording cards and wiped every saved take.
+    const emptyState = document.querySelector("#recordings-empty");
+    if (emptyState) emptyState.remove();
 
     const recordingItem = document.createElement("div");
     recordingItem.className = "recording-item";
@@ -619,8 +611,8 @@ class RecordingControls extends HTMLElement {
 
       // Show message if no recordings left
       if (recordingsList.children.length === 0) {
-        recordingsList.innerHTML = "";
         const emptyNote = document.createElement("p");
+        emptyNote.id = "recordings-empty";
         emptyNote.className = "muted-note empty-state";
         emptyNote.textContent =
           "No recordings yet - enable your camera above and make your first recording.";
@@ -801,10 +793,10 @@ class RecordingControls extends HTMLElement {
 
       const recordingsList = document.querySelector("#recordings-list");
       if (recordingsList && recordings.length > 0) {
-        // Clear the initial message
-        if (recordingsList.querySelector("p")) {
-          recordingsList.innerHTML = "";
-        }
+        // Remove the empty-state note if it is still present (see
+        // buildRecordingCard: never wipe the whole grid, cards contain <p>s)
+        const emptyState = document.querySelector("#recordings-empty");
+        if (emptyState) emptyState.remove();
 
         // Display each recording in chronological order (oldest first)
         // We use appendChild to add them in the correct order
